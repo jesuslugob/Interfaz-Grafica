@@ -1,171 +1,251 @@
-# REQUIERE: pip install customtkinter
+# REQUIREMENT:
+# Install customtkinter before running:
+# pip install customtkinter
+
 import customtkinter as ctk
 from tkinter import messagebox
 
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
+# =========================
+# UI CONFIGURATION
+# =========================
+ctk.set_appearance_mode("dark")  # Dark mode
+ctk.set_default_color_theme("blue")  # Theme color
+
 
 # =========================
-# MODELO
+# PRODUCT MODEL CLASS
 # =========================
-class Producto:
-    def __init__(self, nombre, precio, stock, cantidad=1, tipo="General"):
-        self.nombre = nombre
-        self.precio = precio
+class Product:
+    def __init__(self, name, price, stock, quantity=1, category="General"):
+        # Basic attributes
+        self.name = name
+        self.price = price
         self.stock = stock
-        self.cantidad = cantidad
-        self.tipo = tipo
-        self.descuento = 0
+        self.quantity = quantity
+        self.category = category
+        self.discount = 0  # Percentage
 
-    def calcular_descuento(self, porcentaje=0):
-        self.descuento = porcentaje
+    # Apply discount to the product
+    def apply_discount(self, percentage=0):
+        self.discount = percentage
 
-    def calcular_precio_final(self):
-        return self.cantidad * self.precio * (1 - self.descuento / 100)
+    # Calculate final price after discount
+    def calculate_final_price(self):
+        return self.quantity * self.price * (1 - self.discount / 100)
 
-    def vender(self):
-        if self.cantidad <= self.stock:
-            self.stock -= self.cantidad
+    # Sell product (reduce stock)
+    def sell(self):
+        if self.quantity <= self.stock:
+            self.stock -= self.quantity
             return True
         return False
 
+
 # =========================
-# APP
+# MAIN APPLICATION CLASS
 # =========================
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
 
-        self.title("🛒 Tienda Virtual PRO")
+        # Window settings
+        self.title("🛒 Virtual Store PRO")
         self.geometry("1000x700")
 
-        self.productos = []
+        # Store products list
+        self.products = []
 
-        # SIDEBAR
+        # =========================
+        # SIDEBAR (LEFT PANEL)
+        # =========================
         sidebar = ctk.CTkFrame(self, width=200)
         sidebar.pack(side="left", fill="y")
 
-        ctk.CTkLabel(sidebar, text="Panel", font=("Segoe UI", 18, "bold")).pack(pady=15)
-        ctk.CTkButton(sidebar, text="Factura", command=self.factura).pack(pady=10, fill="x", padx=10)
-        ctk.CTkButton(sidebar, text="Inventario", command=self.ver_stock).pack(pady=10, fill="x", padx=10)
+        ctk.CTkLabel(sidebar, text="Dashboard", font=("Segoe UI", 18, "bold")).pack(pady=15)
 
-        # MAIN
+        # Buttons for invoice and inventory
+        ctk.CTkButton(sidebar, text="Invoice", command=self.show_invoice).pack(pady=10, fill="x", padx=10)
+        ctk.CTkButton(sidebar, text="Inventory", command=self.show_inventory).pack(pady=10, fill="x", padx=10)
+
+        # =========================
+        # MAIN PANEL (RIGHT)
+        # =========================
         main = ctk.CTkFrame(self)
         main.pack(side="right", expand=True, fill="both", padx=10, pady=10)
 
-        self.nombre = ctk.CTkEntry(main, placeholder_text="Nombre")
-        self.nombre.pack(pady=5)
+        # Input fields
+        self.name_entry = ctk.CTkEntry(main, placeholder_text="Product Name")
+        self.name_entry.pack(pady=5)
 
-        self.precio = ctk.CTkEntry(main, placeholder_text="Precio")
-        self.precio.pack(pady=5)
+        self.price_entry = ctk.CTkEntry(main, placeholder_text="Price")
+        self.price_entry.pack(pady=5)
 
-        self.stock = ctk.CTkEntry(main, placeholder_text="Stock")
-        self.stock.pack(pady=5)
+        self.stock_entry = ctk.CTkEntry(main, placeholder_text="Stock")
+        self.stock_entry.pack(pady=5)
 
-        self.cantidad = ctk.CTkEntry(main, placeholder_text="Cantidad")
-        self.cantidad.pack(pady=5)
+        self.quantity_entry = ctk.CTkEntry(main, placeholder_text="Quantity to buy")
+        self.quantity_entry.pack(pady=5)
 
-        self.tipo = ctk.CTkComboBox(main, values=["Alimento", "Electronico", "Ropa"])
-        self.tipo.pack(pady=5)
+        # Product category selector
+        self.category_box = ctk.CTkComboBox(
+            main, values=["Food", "Electronics", "Clothing"]
+        )
+        self.category_box.pack(pady=5)
 
-        self.descuento_input = ctk.CTkEntry(main, placeholder_text="Descuento (%)")
-        self.descuento_input.pack(pady=5)
+        # Discount input
+        self.discount_entry = ctk.CTkEntry(main, placeholder_text="Discount (%)")
+        self.discount_entry.pack(pady=5)
 
-        btns = ctk.CTkFrame(main)
-        btns.pack(pady=10)
+        # =========================
+        # BUTTONS
+        # =========================
+        buttons_frame = ctk.CTkFrame(main)
+        buttons_frame.pack(pady=10)
 
-        ctk.CTkButton(btns, text="Agregar", command=self.agregar).grid(row=0, column=0, padx=5)
-        ctk.CTkButton(btns, text="Eliminar", command=self.eliminar).grid(row=0, column=1, padx=5)
-        ctk.CTkButton(btns, text="Vender", command=self.vender).grid(row=0, column=2, padx=5)
-        ctk.CTkButton(btns, text="Descuento", command=self.aplicar_descuento).grid(row=0, column=3, padx=5)
+        ctk.CTkButton(buttons_frame, text="Add", command=self.add_product).grid(row=0, column=0, padx=5)
+        ctk.CTkButton(buttons_frame, text="Delete", command=self.delete_product).grid(row=0, column=1, padx=5)
+        ctk.CTkButton(buttons_frame, text="Sell", command=self.sell_product).grid(row=0, column=2, padx=5)
+        ctk.CTkButton(buttons_frame, text="Apply Discount", command=self.apply_discount).grid(row=0, column=3, padx=5)
 
-        self.lista = ctk.CTkTextbox(main, width=750, height=300)
-        self.lista.pack(pady=10)
+        # Product display area
+        self.textbox = ctk.CTkTextbox(main, width=750, height=300)
+        self.textbox.pack(pady=10)
 
-    def actualizar(self):
-        self.lista.delete("1.0", "end")
-        for i, p in enumerate(self.productos):
-            self.lista.insert(
+    # =========================
+    # UPDATE PRODUCT LIST DISPLAY
+    # =========================
+    def update_display(self):
+        self.textbox.delete("1.0", "end")
+        for i, p in enumerate(self.products):
+            self.textbox.insert(
                 "end",
-                f"{i+1}. [{p.tipo}] {p.nombre} | Stock: {p.stock} | Cant: {p.cantidad} | Precio: ${p.precio} | Desc: {p.descuento}%\n"
+                f"{i+1}. [{p.category}] {p.name} | Stock: {p.stock} | "
+                f"Qty: {p.quantity} | Price: ${p.price} | Discount: {p.discount}%\n"
             )
 
-    def agregar(self):
+    # =========================
+    # ADD PRODUCT
+    # =========================
+    def add_product(self):
         try:
-            p = Producto(
-                self.nombre.get(),
-                float(self.precio.get()),
-                int(self.stock.get()),
-                int(self.cantidad.get()),
-                self.tipo.get()
+            product = Product(
+                self.name_entry.get(),
+                float(self.price_entry.get()),
+                int(self.stock_entry.get()),
+                int(self.quantity_entry.get()),
+                self.category_box.get()
             )
-            self.productos.append(p)
-            self.actualizar()
+            self.products.append(product)
+            self.update_display()
         except:
-            messagebox.showerror("Error","Datos inválidos")
+            messagebox.showerror("Error", "Invalid data")
 
-    def eliminar(self):
-        if self.productos:
-            self.productos.pop()
-            self.actualizar()
+    # =========================
+    # DELETE LAST PRODUCT
+    # =========================
+    def delete_product(self):
+        if self.products:
+            self.products.pop()
+            self.update_display()
 
-    def vender(self):
-        if not self.productos:
+    # =========================
+    # SELL PRODUCT (REDUCE STOCK)
+    # =========================
+    def sell_product(self):
+        if not self.products:
             return
-        p = self.productos[-1]
-        if p.vender():
-            messagebox.showinfo("Venta","Realizada")
+
+        product = self.products[-1]
+
+        if product.sell():
+            messagebox.showinfo("Success", "Sale completed")
         else:
-            messagebox.showerror("Error","Sin stock")
-        self.actualizar()
+            messagebox.showerror("Error", "Not enough stock")
 
-    def aplicar_descuento(self):
+        self.update_display()
+
+    # =========================
+    # APPLY DISCOUNT
+    # =========================
+    def apply_discount(self):
         try:
-            porcentaje = float(self.descuento_input.get())
-            if not self.productos:
+            discount = float(self.discount_entry.get())
+            if not self.products:
                 return
-            p = self.productos[-1]
-            p.calcular_descuento(porcentaje)
-            self.actualizar()
+
+            product = self.products[-1]
+            product.apply_discount(discount)
+            self.update_display()
+
         except:
-            messagebox.showerror("Error","Ingrese un descuento válido")
+            messagebox.showerror("Error", "Invalid discount")
 
-    # 🔥 FACTURA MODERNA
-    def factura(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Factura Moderna")
-        win.geometry("600x500")
+    # =========================
+    # MODERN INVOICE WINDOW
+    # =========================
+    def show_invoice(self):
+        window = ctk.CTkToplevel(self)
+        window.title("Invoice")
+        window.geometry("600x500")
 
-        ctk.CTkLabel(win, text="🧾 FACTURA", font=("Segoe UI", 20, "bold"), text_color="#00e5ff").pack(pady=10)
+        # Title
+        ctk.CTkLabel(
+            window, text="🧾 INVOICE",
+            font=("Segoe UI", 20, "bold"),
+            text_color="#00e5ff"
+        ).pack(pady=10)
 
-        frame = ctk.CTkScrollableFrame(win, width=550, height=300)
+        # Scrollable frame
+        frame = ctk.CTkScrollableFrame(window, width=550, height=300)
         frame.pack(pady=10)
 
         total = 0
-        for p in self.productos:
-            subtotal = p.calcular_precio_final()
-            fila = f"[{p.tipo}] {p.nombre} | Cant: {p.cantidad} | Precio: ${p.precio} | Desc: {p.descuento}% | Subtotal: ${subtotal:.2f}"
-            ctk.CTkLabel(frame, text=fila, anchor="w").pack(fill="x", padx=10, pady=2)
+
+        # Show all products
+        for p in self.products:
+            subtotal = p.calculate_final_price()
+
+            text = (
+                f"[{p.category}] {p.name} | Qty: {p.quantity} | "
+                f"Price: ${p.price} | Discount: {p.discount}% | "
+                f"Subtotal: ${subtotal:.2f}"
+            )
+
+            ctk.CTkLabel(frame, text=text, anchor="w").pack(fill="x", padx=10, pady=2)
             total += subtotal
 
-        ctk.CTkLabel(win, text="", height=2).pack()
-        ctk.CTkLabel(win, text=f"TOTAL: ${total:.2f}", font=("Segoe UI", 18, "bold"), text_color="#00e5ff").pack(pady=10)
+        # Total
+        ctk.CTkLabel(
+            window,
+            text=f"TOTAL: ${total:.2f}",
+            font=("Segoe UI", 18, "bold"),
+            text_color="#00e5ff"
+        ).pack(pady=10)
 
-    # 🔥 INVENTARIO MODERNO
-    def ver_stock(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Inventario")
-        win.geometry("500x400")
+    # =========================
+    # INVENTORY WINDOW
+    # =========================
+    def show_inventory(self):
+        window = ctk.CTkToplevel(self)
+        window.title("Inventory")
+        window.geometry("500x400")
 
-        ctk.CTkLabel(win, text="📦 INVENTARIO", font=("Segoe UI", 18, "bold"), text_color="#00e5ff").pack(pady=10)
+        ctk.CTkLabel(
+            window, text="📦 INVENTORY",
+            font=("Segoe UI", 18, "bold"),
+            text_color="#00e5ff"
+        ).pack(pady=10)
 
-        frame = ctk.CTkScrollableFrame(win, width=450, height=250)
+        frame = ctk.CTkScrollableFrame(window, width=450, height=250)
         frame.pack(pady=10)
 
-        for p in self.productos:
-            texto = f"[{p.tipo}] {p.nombre} → Stock disponible: {p.stock}"
-            ctk.CTkLabel(frame, text=texto, anchor="w").pack(fill="x", padx=10, pady=3)
+        for p in self.products:
+            text = f"[{p.category}] {p.name} → Stock: {p.stock}"
+            ctk.CTkLabel(frame, text=text, anchor="w").pack(fill="x", padx=10, pady=3)
 
+
+# =========================
+# RUN APPLICATION
 # =========================
 if __name__ == "__main__":
     app = App()
